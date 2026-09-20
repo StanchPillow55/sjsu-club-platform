@@ -1,0 +1,7 @@
+# Supabase project config.
+# Edge Functions use @supabase/server (createSupabaseContext) for auth. User-facing
+# functions keep the platform default verify_jwt = true (the JWT is validated
+# before the handler runs, and again inside by the SDK). The guest check-in is
+# secured by the QR token, not a user JWT, so it must bypass verify_jwt.
+[functions.check-in-guest]
+verify_jwt = false
