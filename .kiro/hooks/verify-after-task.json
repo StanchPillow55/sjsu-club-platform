@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify After Spec Task",
+      "trigger": "PostTaskExec",
+      "description": "Runs lint and build automatically after each spec task completes, so autonomous spec execution self-verifies without manual intervention.",
+      "action": {
+        "type": "command",
+        "command": "npm run lint --silent && npm run build",
+        "timeout": 300
+      }
+    }
+  ]
+}
