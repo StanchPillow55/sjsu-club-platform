@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAppUser } from "@/lib/useAppUser";
+import { functionErrorMessage } from "@/lib/functionError";
 import { Button } from "@/components/ui/button";
 import { Loader2, ShieldCheck, ArrowLeft } from "lucide-react";
 import MemberQueueItem from "@/components/admin/MemberQueueItem";
@@ -44,7 +45,7 @@ export default function AdminMembers() {
       body: { user_id: actionMember.user_id },
     });
     setBusy(false);
-    if (invokeErr) { setError(invokeErr.message); return; }
+    if (invokeErr) { setError(await functionErrorMessage(invokeErr)); closeDialog(); return; }
     closeDialog();
     await fetchQueue();
   };
@@ -55,7 +56,7 @@ export default function AdminMembers() {
       body: { user_id: actionMember.user_id, reason },
     });
     setBusy(false);
-    if (invokeErr) { setError(invokeErr.message); return; }
+    if (invokeErr) { setError(await functionErrorMessage(invokeErr)); closeDialog(); return; }
     closeDialog();
     await fetchQueue();
   };

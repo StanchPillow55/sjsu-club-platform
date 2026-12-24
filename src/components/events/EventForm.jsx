@@ -74,7 +74,7 @@ export default function EventForm({ initial, onSubmit, onCancel, submitting }) {
         </div>
         <div className="space-y-2">
           <Label htmlFor="ev-end">Ends at</Label>
-          <Input id="ev-end" type="datetime-local" value={form.ends_at} onChange={(e) => set('ends_at', e.target.value)} required />
+          <Input id="ev-end" type="datetime-local" min={form.starts_at || undefined} value={form.ends_at} onChange={(e) => set('ends_at', e.target.value)} required />
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">

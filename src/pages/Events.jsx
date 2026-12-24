@@ -33,13 +33,15 @@ export default function Events() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const load = async () => {
     setLoadingEvents(true);
-    const { data } = await supabase
+    const { data, error: loadError } = await supabase
       .from('events')
       .select('id, title, description, location, starts_at, ends_at, semester, year, is_published')
       .order('starts_at', { ascending: false });
+    if (loadError) setError(`Could not load events: ${loadError.message}`);
     setEvents(data ?? []);
     setLoadingEvents(false);
   };
@@ -54,17 +56,21 @@ export default function Events() {
     load();
   }, [appUser, loading]);
 
-  const openCreate = () => { setEditing(null); setDialogOpen(true); };
-  const openEdit = (ev) => { setEditing(ev); setDialogOpen(true); };
+  const openCreate = () => { setError(''); setEditing(null); setDialogOpen(true); };
+  const openEdit = (ev) => { setError(''); setEditing(ev); setDialogOpen(true); };
 
   const handleSubmit = async (values) => {
     setSubmitting(true);
-    if (editing) {
-      await supabase.from('events').update(values).eq('id', editing.id);
-    } else {
-      await supabase.from('events').insert({ ...values, created_by: appUser?.id ?? null });
-    }
+    setError('');
+    // .select() returns the changed rows: RLS hides a refused update as zero rows, not an error.
+    const { data, error: saveError } = editing
+      ? await supabase.from('events').update(values).eq('id', editing.id).select('id')
+      : await supabase.from('events').insert({ ...values, created_by: appUser?.id ?? null }).select('id');
     setSubmitting(false);
+    if (saveError || !data?.length) {
+      setError(saveError?.message ?? 'Nothing was saved. You may not have permission to edit this event.');
+      return;
+    }
     setDialogOpen(false);
     setEditing(null);
     load();
@@ -72,7 +78,12 @@ export default function Events() {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this event? Attendance records for it will also be removed.')) return;
-    await supabase.from('events').delete().eq('id', id);
+    setError('');
+    const { data, error: deleteError } = await supabase.from('events').delete().eq('id', id).select('id');
+    if (deleteError || !data?.length) {
+      setError(deleteError?.message ?? 'Nothing was deleted. You may not have permission to delete this event.');
+      return;
+    }
     load();
   };
 
@@ -93,7 +104,7 @@ export default function Events() {
           <h1 className="text-2xl font-heading flex items-center gap-2"><CalendarDays className="w-6 h-6" />Events</h1>
         </div>
         {perms.events && (
-          <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null); }}>
+          <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) { setEditing(null); setError(''); } }}>
             <DialogTrigger asChild>
               <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />New event</Button>
             </DialogTrigger>
@@ -101,16 +112,19 @@ export default function Events() {
               <DialogHeader>
                 <DialogTitle>{editing ? 'Edit event' : 'Create event'}</DialogTitle>
               </DialogHeader>
+              {error && <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
               <EventForm
                 initial={editing}
                 submitting={submitting}
                 onSubmit={handleSubmit}
-                onCancel={() => { setDialogOpen(false); setEditing(null); }}
+                onCancel={() => { setDialogOpen(false); setEditing(null); setError(''); }}
               />
             </DialogContent>
           </Dialog>
         )}
       </div>
+
+      {!dialogOpen && error && <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
 
       {loadingEvents ? (
         <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>
@@ -149,15 +163,6 @@ export default function Events() {
             </div>
           ))}
         </div>
-      )}
-
-      {perms.events && editing && (
-        <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null); }}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle>Edit event</DialogTitle></DialogHeader>
-            <EventForm initial={editing} submitting={submitting} onSubmit={handleSubmit} onCancel={() => { setDialogOpen(false); setEditing(null); }} />
-          </DialogContent>
-        </Dialog>
       )}
     </div>
   );
