@@ -3,6 +3,19 @@
 .env.*
 !.env.example
 
+# Keys and credentials
+*.pem
+*.key
+*.p12
+private_keys.json
+credentials.json
+service-account*.json
+
+# Python
+.venv/
+venv/
+__pycache__/
+
 # Logs
 /logs
 *.log
