@@ -42,7 +42,7 @@ export default {
         .maybeSingle();
       if (collision) return json({ error: 'Resolve the open student-ID collision first' }, 409);
 
-      await ctx.supabaseAdmin
+      const { error: updateErr } = await ctx.supabaseAdmin
         .from('users')
         .update({
           is_pending: false,
@@ -50,6 +50,7 @@ export default {
           approved_at: new Date().toISOString(),
         })
         .eq('id', user_id);
+      if (updateErr) return json({ error: updateErr.message }, 500);
 
       // Merge any prior guest attendance into the now-active account.
       await ctx.supabaseAdmin.rpc('merge_guest_attendance_into_user', { p_user_id: user_id });
