@@ -29,9 +29,10 @@ export default {
 
       const { error: attErr } = await admin
         .from('attendances')
-        .insert({ event_id: qr.event_id, user_id: appUserId, source: 'qr_user' })
-        .onConflict('event_id, user_id')
-        .doNothing();
+        .upsert(
+          { event_id: qr.event_id, user_id: appUserId, source: 'qr_user' },
+          { onConflict: 'event_id,user_id', ignoreDuplicates: true }
+        );
       if (attErr) return json({ error: attErr.message }, 400);
 
       // Membership recalculation also fires via the after-insert trigger, but call

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAppUser } from "@/lib/useAppUser";
+import { functionErrorMessage } from "@/lib/functionError";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,7 +47,7 @@ export default function CompleteProfile() {
       const { error: invokeError } = await supabase.functions.invoke("register-member", {
         body: { student_id: trimmed },
       });
-      if (invokeError) throw invokeError;
+      if (invokeError) throw new Error(await functionErrorMessage(invokeError));
       navigate("/");
     } catch (err) {
       setError(err.message || "Failed to submit");

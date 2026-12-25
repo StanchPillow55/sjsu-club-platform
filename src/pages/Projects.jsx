@@ -30,13 +30,15 @@ export default function Projects() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const load = async () => {
     setLoadingProjects(true);
-    const { data } = await supabase
+    const { data, error: loadError } = await supabase
       .from('projects')
       .select('id, name, description, image_path, status, semester, year, is_published')
       .order('updated_at', { ascending: false });
+    if (loadError) setError(`Could not load projects: ${loadError.message}`);
     setProjects(data ?? []);
     setLoadingProjects(false);
   };
@@ -51,17 +53,21 @@ export default function Projects() {
     load();
   }, [appUser, loading]);
 
-  const openCreate = () => { setEditing(null); setDialogOpen(true); };
-  const openEdit = (p) => { setEditing(p); setDialogOpen(true); };
+  const openCreate = () => { setError(''); setEditing(null); setDialogOpen(true); };
+  const openEdit = (p) => { setError(''); setEditing(p); setDialogOpen(true); };
 
   const handleSubmit = async (values) => {
     setSubmitting(true);
-    if (editing) {
-      await supabase.from('projects').update(values).eq('id', editing.id);
-    } else {
-      await supabase.from('projects').insert({ ...values, created_by: appUser?.id ?? null });
-    }
+    setError('');
+    // .select() returns the changed rows: RLS hides a refused update as zero rows, not an error.
+    const { data, error: saveError } = editing
+      ? await supabase.from('projects').update(values).eq('id', editing.id).select('id')
+      : await supabase.from('projects').insert({ ...values, created_by: appUser?.id ?? null }).select('id');
     setSubmitting(false);
+    if (saveError || !data?.length) {
+      setError(saveError?.message ?? 'Nothing was saved. You may not have permission to edit this project.');
+      return;
+    }
     setDialogOpen(false);
     setEditing(null);
     load();
@@ -69,7 +75,12 @@ export default function Projects() {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this project? Roster assignments will also be removed.')) return;
-    await supabase.from('projects').delete().eq('id', id);
+    setError('');
+    const { data, error: deleteError } = await supabase.from('projects').delete().eq('id', id).select('id');
+    if (deleteError || !data?.length) {
+      setError(deleteError?.message ?? 'Nothing was deleted. You may not have permission to delete this project.');
+      return;
+    }
     load();
   };
 
@@ -90,7 +101,7 @@ export default function Projects() {
           <h1 className="text-2xl font-heading flex items-center gap-2"><FolderKanban className="w-6 h-6" />Projects</h1>
         </div>
         {perms.projects && (
-          <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null); }}>
+          <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) { setEditing(null); setError(''); } }}>
             <DialogTrigger asChild>
               <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />New project</Button>
             </DialogTrigger>
@@ -98,16 +109,19 @@ export default function Projects() {
               <DialogHeader>
                 <DialogTitle>{editing ? 'Edit project' : 'Create project'}</DialogTitle>
               </DialogHeader>
+              {error && <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
               <ProjectForm
                 initial={editing}
                 submitting={submitting}
                 onSubmit={handleSubmit}
-                onCancel={() => { setDialogOpen(false); setEditing(null); }}
+                onCancel={() => { setDialogOpen(false); setEditing(null); setError(''); }}
               />
             </DialogContent>
           </Dialog>
         )}
       </div>
+
+      {!dialogOpen && error && <div role="alert" className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>}
 
       {loadingProjects ? (
         <div className="flex justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-muted-foreground" /></div>
@@ -142,15 +156,6 @@ export default function Projects() {
             </div>
           ))}
         </div>
-      )}
-
-      {perms.projects && editing && (
-        <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null); }}>
-          <DialogContent className="max-w-lg">
-            <DialogHeader><DialogTitle>Edit project</DialogTitle></DialogHeader>
-            <ProjectForm initial={editing} submitting={submitting} onSubmit={handleSubmit} onCancel={() => { setDialogOpen(false); setEditing(null); }} />
-          </DialogContent>
-        </Dialog>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 
-const AuthContext = createContext();
+const AuthContext = createContext(/** @type {any} */ (null));
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -69,7 +69,6 @@ export const AuthProvider = ({ children }) => {
         user,
         isAuthenticated,
         isLoadingAuth,
-        // Kept for call sites that previously waited on Base44 public settings.
         isLoadingPublicSettings: false,
         authError,
         appPublicSettings: null,

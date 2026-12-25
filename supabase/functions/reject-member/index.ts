@@ -32,10 +32,11 @@ export default {
       if (member.is_rejected) return json({ error: 'Member already rejected' }, 409);
       if (!member.is_pending) return json({ error: 'Member already approved' }, 409);
 
-      await ctx.supabaseAdmin
+      const { error: updateErr } = await ctx.supabaseAdmin
         .from('users')
         .update({ is_pending: false, is_rejected: true })
         .eq('id', user_id);
+      if (updateErr) return json({ error: updateErr.message }, 500);
 
       await ctx.supabaseAdmin.rpc('log_audit', {
         p_action: 'reject_member',

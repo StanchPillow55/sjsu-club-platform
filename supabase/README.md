@@ -14,7 +14,7 @@ environment. All privileged operations run server-side.
 3. Deploy Edge Functions (required — source in this repo is not live until deployed):
 
    ```bash
-   supabase link --project-ref usvidjktgqxhtyejpnzy
+   supabase link --project-ref <your-project-ref>   # this club: usvidjktgqxhtyejpnzy
    supabase functions deploy
    ```
 
@@ -69,8 +69,12 @@ site admins. Never returned by queue RPCs, charts, or Edge Function responses.
 
 ## Test plan (before calling the deploy "verified")
 
+`security-tests.sh` automates most of this against a deployed project. Use a
+test project: it needs three test accounts and the secret key, and it calls the
+live functions. It has not been run against a live project from this repo.
+
 1. Unauthorized `bootstrap_first_admin` is denied for non-owners.
-2. Non-admin `get_admin_member_queue` returns empty; anon denied.
+2. Non-admin `get_admin_member_queue` returns empty, for signed-in users and anon.
 3. Admin approval works once; self-approval and re-approval rejected.
 4. Rejection requires a reason; rejected users cannot act.
 5. Pending users cannot read member-only data via RLS.

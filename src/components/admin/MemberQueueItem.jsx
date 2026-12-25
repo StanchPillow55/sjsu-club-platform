@@ -7,6 +7,7 @@ import { format } from "date-fns";
 // One row in the admin queue. Shows minimal info (email, request date, status,
 // verification). Never displays a student ID. Hides actions for the admin's own
 // row (no self-approval) and for already-resolved members.
+/** @param {{ member: any, isSelf: boolean, disabled?: boolean, onApprove?: () => void, onReject?: () => void }} props */
 export default function MemberQueueItem({ member, isSelf, onApprove, onReject, disabled }) {
   const status = member.is_rejected ? "rejected" : member.is_pending ? "pending" : "approved";
 

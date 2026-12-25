@@ -17,9 +17,10 @@ Start with `README.md` for local setup, env vars, and Edge Function deployment.
 
 ## Working Notes
 
-- Use `npm run dev` for local frontend work against the hosted Supabase project.
-- Edge Functions are **not** deployed by editing this repo alone. After changing `supabase/functions/`, run `npm run supabase:functions:deploy` (or deploy a single function).
+- `npm run dev` talks to whichever Supabase project `.env.local` names. If that is the hosted club project, changes made in the app are real.
+- Edge Functions are **not** deployed by editing this repo alone. After changing `supabase/functions/`, tell the user a deploy is needed. Deploy only when they ask.
 - Keep Edge Function imports as `npm:@supabase/server` — never `esm.sh`.
 - Never put secret/service-role keys in `VITE_*` env vars or frontend code.
 - Prefer fixing deployment/routing (`OPTIONS` 404) before changing student-ID validation or RLS.
-- Run `npm run lint` / `npm run build` before finishing frontend changes.
+- Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` before finishing.
+- Ask before adding dependencies, deleting files, pushing, or touching migrations, auth, RLS or secrets. `.kiro/steering/autonomous-execution.md` has the full list.

@@ -28,7 +28,7 @@ export default {
       const normalizedEmail = String(email).toLowerCase().trim();
 
       // Upsert guest identity.
-      const { data: guest } = await admin
+      const { data: guest, error: guestErr } = await admin
         .from('guest_identities')
         .upsert(
           { normalized_email: normalizedEmail, normalized_email_hash: await hashToken(normalizedEmail) },
@@ -37,12 +37,15 @@ export default {
         .select('id')
         .single();
 
+      if (guestErr) return json({ error: guestErr.message }, 400);
+
       // Record guest attendance (unique per event/guest).
       const { error: gaErr } = await admin
         .from('guest_attendances')
-        .insert({ event_id: qr.event_id, guest_identity_id: guest.id, source: 'qr_guest' })
-        .onConflict('event_id, guest_identity_id')
-        .doNothing();
+        .upsert(
+          { event_id: qr.event_id, guest_identity_id: guest.id, source: 'qr_guest' },
+          { onConflict: 'event_id,guest_identity_id', ignoreDuplicates: true }
+        );
       if (gaErr) return json({ error: gaErr.message }, 400);
 
       // Opportunistic merge: if a verified, non-pending, non-rejected user has this

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# SpartanPulse — Live Security Test Matrix
+# SJSU Club Platform — Live Security Test Matrix
 # =============================================================================
 # Run AFTER: migrations 001-007 + seed applied, Edge Functions deployed, and the
 # one-time bootstrap_first_admin executed as the database owner.
@@ -17,7 +17,7 @@
 #   export NONADMIN_PASS=...
 #
 # Usage:  bash supabase/security-tests.sh
-# Each test prints PASS/FAIL with the assertion. Exit non-zero on first failure.
+# Each test prints PASS/FAIL with the assertion. Exits with the number of failures.
 # =============================================================================
 set -u
 PASS=0; FAIL=0
@@ -43,7 +43,7 @@ RES=$(curl -s -o /tmp/b1 -w "%{http_code}" "$SUPABASE_URL/rest/v1/rpc/bootstrap_
 # 1b. Calling again now that an admin exists must fail (even as owner).
 RES=$(curl -s -o /tmp/b2 -w "%{http_code}" "$SUPABASE_URL/rest/v1/rpc/bootstrap_first_admin" \
   -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
-  -H "Content-Type: application/json" -d "{\"p_auth_uid\":\"$($SUPABASE_URL 2>/dev/null)\"}")
+  -H "Content-Type: application/json" -d "{\"p_auth_uid\":\"00000000-0000-0000-0000-000000000000\"}")
 grep -qi "already exists" /tmp/b2 && ok "second bootstrap rejected" || bad "second bootstrap not rejected ($RES)"
 
 # ---------- 2. Queue access ----------
@@ -65,7 +65,7 @@ RES=$(curl -s "$SUPABASE_URL/rest/v1/rpc/get_admin_member_queue" \
 
 # ---------- 3. approve-member ----------
 echo "--- 3. approve-member ---"
-APPROVE="$SUPABASE_URL/functions/v2/approve-member"
+APPROVE="$SUPABASE_URL/functions/v1/approve-member"
 # 3a. Non-admin -> 403.
 RES=$(curl -s -o /tmp/a1 -w "%{http_code}" "$APPROVE" -X POST \
   -H "Authorization: Bearer $AUTH_NONADMIN" -H "Content-Type: application/json" -d '{"user_id":"00000000-0000-0000-0000-000000000000"}')
@@ -86,7 +86,7 @@ RES=$(curl -s -o /tmp/a4 -w "%{http_code}" "$APPROVE" -X POST \
 
 # ---------- 4. reject-member ----------
 echo "--- 4. reject-member ---"
-REJECT="$SUPABASE_URL/functions/v2/reject-member"
+REJECT="$SUPABASE_URL/functions/v1/reject-member"
 # 4a. Missing reason -> 400.
 RES=$(curl -s -o /tmp/r1 -w "%{http_code}" "$REJECT" -X POST \
   -H "Authorization: Bearer $AUTH_ADMIN" -H "Content-Type: application/json" -d '{"user_id":"00000000-0000-0000-0000-000000000000"}')
@@ -128,14 +128,14 @@ echo "$RES" | grep -qi "sb_secret_" && bad "secret key leaked in response" || ok
 # ---------- 7. Duplicate operations ----------
 echo "--- 7. duplicate operations ---"
 # 7a. Duplicate registration -> 409 (same auth user can't register twice).
-RES=$(curl -s -o /tmp/d1 -w "%{http_code}" "$SUPABASE_URL/functions/v2/register-member" -X POST \
+RES=$(curl -s -o /tmp/d1 -w "%{http_code}" "$SUPABASE_URL/functions/v1/register-member" -X POST \
   -H "Authorization: Bearer $AUTH_NONADMIN" -H "Content-Type: application/json" -d '{"student_id":"DUPTEST123"}')
 # first call may be 200 (if not yet registered) or 409 (already); a SECOND call must be 409.
-RES2=$(curl -s -o /tmp/d2 -w "%{http_code}" "$SUPABASE_URL/functions/v2/register-member" -X POST \
+RES2=$(curl -s -o /tmp/d2 -w "%{http_code}" "$SUPABASE_URL/functions/v1/register-member" -X POST \
   -H "Authorization: Bearer $AUTH_NONADMIN" -H "Content-Type: application/json" -d '{"student_id":"DUPTEST123"}')
 [ "$RES2" = "409" ] && ok "duplicate registration 409" || bad "duplicate registration not 409 ($RES2)"
 # 7b. Duplicate check-in is idempotent (200, not 500).
-RES=$(curl -s -o /tmp/d3 -w "%{http_code}" "$SUPABASE_URL/functions/v2/check-in-user" -X POST \
+RES=$(curl -s -o /tmp/d3 -w "%{http_code}" "$SUPABASE_URL/functions/v1/check-in-user" -X POST \
   -H "Authorization: Bearer $AUTH_NONADMIN" -H "Content-Type: application/json" -d '{"token":"NONEXISTENT_TOKEN"}')
 [ "$RES" = "404" ] && ok "invalid token check-in 404 (idempotent path intact)" || bad "invalid token check-in ($RES)"
 
