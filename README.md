@@ -105,7 +105,7 @@ Apply migrations in order, then seed roles:
 
 ```bash
 supabase db push
-# or run migrations/001 … 007 in the SQL Editor, then seed_roles_and_teams.sql
+# or run migrations/001 … 008 in the SQL Editor, then seed_roles_and_teams.sql
 ```
 
 See [`supabase/README.md`](supabase/README.md) for bootstrap admin, RLS notes, and the security test plan.
@@ -119,6 +119,7 @@ See [`supabase/README.md`](supabase/README.md) for bootstrap admin, RLS notes, a
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check of the JSX |
 | `npm test` | Unit tests |
+| `npm run test:db` | Database access rules, on a private temporary Postgres (needs Postgres 15+ installed) |
 | `npm run supabase:link` | Link CLI to the club Supabase project |
 | `npm run supabase:functions:deploy` | Deploy all Edge Functions |
 

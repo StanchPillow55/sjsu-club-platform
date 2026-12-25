@@ -9,7 +9,7 @@ environment. All privileged operations run server-side.
 
 ## Deploy order
 
-1. Apply migrations `migrations/001` → `007` in order (`supabase db push` or SQL Editor).
+1. Apply migrations `migrations/001` → `008` in order (`supabase db push` or SQL Editor).
 2. Apply `seed_roles_and_teams.sql` (creates the `membership_admin` role).
 3. Deploy Edge Functions (required — source in this repo is not live until deployed):
 
