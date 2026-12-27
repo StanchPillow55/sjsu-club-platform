@@ -12,6 +12,7 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p ./jsconfig.json",
     "test": "node --import ./test/register.mjs --test \"test/*.test.mjs\"",
+    "test:db": "node --test test/db/access-rules.test.mjs",
     "preview": "vite preview",
     "supabase:link": "supabase link --project-ref usvidjktgqxhtyejpnzy",
     "supabase:functions:deploy": "supabase functions deploy",
